@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{nombre}}</title>
+  <meta name="description" content="La historia de nuestra familia: quiénes somos, de dónde venimos y lo que cada uno recuerda. Se entra con invitación.">
+  <meta name="application-name" content="{{nombre}}">
+  <link rel="canonical" href="https://{{portada}}/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="{{nombre}}">
+  <meta property="og:title" content="{{nombre}}">
+  <meta property="og:description" content="La historia de nuestra familia: quiénes somos, de dónde venimos y lo que cada uno recuerda. Se entra con invitación.">
+  <meta property="og:url" content="https://{{portada}}/">
+  <meta property="og:locale" content="{{pais}}">
+  <meta property="og:image" content="https://{{portada}}/compartir.jpg">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="{{dibujo}}, y el título {{titulo}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#f7f7f2">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icono-180.png">
+  <link rel="stylesheet" href="/portada.css">
+</head>
+<body>
+  <main>
+    <img class="arbol" src="/arbol-720.webp" srcset="/arbol-480.webp 480w, /arbol-720.webp 720w, /arbol-960.webp 960w" sizes="(max-width: 500px) calc(100vw - 40px), 460px" width="960" height="630" alt="{{dibujo}}" fetchpriority="high">
+    <h1>{{titulo}}</h1>
+    <p class="lema">Aquí guardamos nuestra historia: quiénes somos, de dónde venimos y lo que cada uno recuerda.</p>
+    <a class="entrar" href="/acceder">Entrar</a>
+    <p class="nota">Solo para la familia, con invitación. No necesitas contraseña.</p>
+    <p class="volver">¿Eres de la familia y no tienes invitación? <a href="/pedir">Pide acceso</a></p>
+
+    <h2>Cómo se entra</h2>
+    <p>Al pulsar «Entrar» sale una pantalla en inglés. Es normal. Haz esto:</p>
+    <ol>
+      <li><strong>Escribe tu correo</strong> donde pone <q lang="en">Email</q>. Tiene que ser el mismo con el que te invitaron.</li>
+      <li><strong>Pulsa <q lang="en">Send login code</q>.</strong> Quiere decir «enviar el código».</li>
+      <li><strong>Mira tu correo.</strong> Copia el código que te llega, escríbelo en la pantalla y pulsa <q lang="en">Sign in</q>. El código dura 10 minutos.</li>
+    </ol>
+
+    <h2>Si no te llega el código</h2>
+    <ul>
+      <li>Busca en «spam» o «correo no deseado». Lo envía Cloudflare, el servicio que cuida la entrada.</li>
+      <li>Comprueba que has escrito el correo de tu invitación. Con otro no llega nada, y la pantalla no lo dice.</li>
+      <li>Si te invitaron y sigue sin llegar, avisa a la persona que te invitó.</li>
+      <li>Si nadie te ha invitado, <a href="/pedir">pide acceso</a>.</li>
+    </ul>
+  </main>
+</body>
+</html>

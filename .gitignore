@@ -1,0 +1,14 @@
+# Lo tuyo: nunca va al repositorio.
+/data/
+/instancia/
+/CLAUDE.local.md
+*.ged
+.dev.vars
+.env*
+
+# Se genera solo.
+/.salida/
+/demo-data/
+.wrangler/
+node_modules/
+.claude/

@@ -1,0 +1,2 @@
+#!/bin/sh
+exec node scripts/privado.mjs --mensaje "$1"

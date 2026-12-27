@@ -1,0 +1,18 @@
+{
+  "nombre": "Baúl Digital Familia Ejemplo",
+  "titulo": "Baúl Digital",
+  "dibujo": "Dibujo de un árbol frondoso, con raíces",
+  "pais": "es_ES",
+  "portada": "ejemplo.org",
+  "arbol": "arbol.ejemplo.org",
+  "contacto": "contacto@ejemplo.org",
+  "remitente": "",
+  "cloudflare": {
+    "cuenta": "",
+    "zona": "",
+    "equipo": "",
+    "audiencia": "",
+    "reglaFamilia": "",
+    "workerPortada": "arbol-portada"
+  }
+}

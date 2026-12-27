@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="El árbol de la familia: personas, documentos, lugares y la historia de cada rama.">
+  <meta name="theme-color" content="#f7f7f2">
+  <title>Árbol familiar</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icono-180.png">
+  <link rel="stylesheet" href="styles.css">
+  <!-- Todos los módulos a la vez: sin esto el navegador los descubre de uno en uno. test/pagina.test.mjs vigila que no falte ninguno. -->
+  <link rel="modulepreload" href="lib/model.js">
+  <link rel="modulepreload" href="lib/dates.js">
+  <link rel="modulepreload" href="lib/permisos.js">
+  <link rel="modulepreload" href="lib/aportes.js">
+  <link rel="modulepreload" href="lib/layouts.js">
+  <link rel="modulepreload" href="lib/gedcom.js">
+  <link rel="modulepreload" href="ui.js">
+  <link rel="modulepreload" href="forms.js">
+  <link rel="modulepreload" href="lib/vinculos.js">
+  <link rel="modulepreload" href="api.js">
+  <link rel="modulepreload" href="views/documents.js">
+  <link rel="modulepreload" href="views/list.js">
+  <link rel="modulepreload" href="views/person.js">
+  <link rel="modulepreload" href="views/viewer.js">
+  <link rel="modulepreload" href="views/tree.js">
+  <link rel="modulepreload" href="views/everyone.js">
+  <link rel="modulepreload" href="lib/gazetteer.js">
+  <link rel="modulepreload" href="views/places.js">
+  <link rel="modulepreload" href="views/timeline.js">
+  <link rel="modulepreload" href="views/story.js">
+  <link rel="modulepreload" href="views/inbox.js">
+  <link rel="modulepreload" href="views/registro.js">
+  <link rel="modulepreload" href="views/invitar.js">
+</head>
+<body>
+  <main id="view" tabindex="-1"></main>
+  <header id="top"></header>
+  <nav id="nav" aria-label="Vistas"></nav>
+  <section id="tools" aria-label="Controles de la vista"></section>
+  <div id="dock"><aside id="panel" tabindex="-1" aria-label="Ficha de persona"></aside></div>
+  <div id="viewer"></div>
+  <div id="live" class="sr" aria-live="polite"></div>
+  <noscript>Esta aplicación necesita JavaScript.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

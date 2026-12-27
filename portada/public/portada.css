@@ -1,0 +1,26 @@
+/* Portada pública. Letra grande y mucho contraste: la usa gente de todas las edades. Mismos colores que el árbol. */
+:root { --paper: #f7f7f2; --ink: #1d211c; --soft: #4d5249; --line: #d5d7cb; --go: #1f5a45; --note: #22686b; --bad: #a5371c;
+  --serif: "Newsreader", "Sitka Display", Constantia, "Iowan Old Style", Georgia, serif; --sans: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif; }
+* { box-sizing: border-box; }
+html { font-size: 20px; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.55 var(--sans); }
+main { max-width: 620px; margin: 0 auto; padding: 44px 22px 80px; }
+.arbol { display: block; width: min(460px, 100%); height: auto; margin: 0 auto 18px; }
+h1 { font: italic 400 2.9rem/1.12 var(--serif); letter-spacing: -.015em; text-align: center; margin: 0 0 12px; text-wrap: balance; }
+h2 { font: 400 1.5rem/1.2 var(--serif); margin: 52px 0 12px; }
+p { margin: 0 0 16px; text-wrap: pretty; } .lema { font: 400 1.2rem/1.45 var(--serif); text-align: center; margin: 0 auto 28px; max-width: 25em; } .nota { text-align: center; color: var(--soft); font-size: .9rem; margin: 14px 0 0; }
+.entrar { border: 0; font-family: inherit; cursor: pointer; width: 100%; display: flex; align-items: center; justify-content: center; min-height: 68px; max-width: 360px; margin: 0 auto; padding: 10px 30px; border-radius: 999px; background: var(--go); color: #fff; font-size: 1.2rem; font-weight: 600; text-decoration: none; transition: transform 140ms cubic-bezier(.23, 1, .32, 1), background-color 150ms ease; }
+.entrar:active { transform: scale(.98); } a { color: var(--go); text-underline-offset: .18em; } .entrar:focus-visible, :focus-visible { outline: 3px solid var(--note); outline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) { .entrar:hover { background: #184a38; } }
+ol, ul { margin: 0; padding: 0; list-style: none; } li { border-top: 1px solid var(--line); padding: 16px 0; } ol { counter-reset: paso; } ol li { counter-increment: paso; position: relative; padding-left: 52px; } ol li::before { content: counter(paso); position: absolute; left: 0; top: 13px; font: 400 1.9rem/1.2 var(--serif); color: var(--go); }
+/* Pedir acceso */
+.volver { text-align: center; margin: 22px 0 0; } .volver a { display: inline-block; padding: 9px 0; margin: -9px 0; }
+.campo { margin: 0 0 26px; } .campo label { display: block; font-weight: 600; margin: 0 0 6px; } .campo p { color: var(--soft); font-size: .9rem; margin: 0 0 8px; }
+.campo input, .campo textarea { display: block; width: 100%; min-height: 60px; padding: 14px 16px; border: 1px solid #7d8276; border-radius: 14px; background: #fff; color: inherit; font: inherit; } .campo textarea { resize: vertical; }
+.campo :focus-visible { outline-offset: 1px; } .campo [aria-invalid] { border: 2px solid var(--bad); }
+.aviso { border-left: 5px solid var(--bad); background: #fbeae4; color: #6d2413; border-radius: 6px; padding: 14px 18px; margin: 0 0 26px; font-weight: 600; } .aviso[hidden] { display: none; }
+.trampa { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.lema + form { margin-top: 36px; }
+q { quotes: "«" "»"; } strong { font-weight: 600; }
+@media (max-width: 480px) { main { padding: 30px 20px 64px; } h1 { font-size: 2.6rem; } }
+@media (prefers-reduced-motion: reduce) { .entrar { transition: none; } }

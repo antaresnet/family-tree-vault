@@ -1,0 +1,3 @@
+#!/bin/sh
+# Nada de la familia sale de este equipo: se mira lo que se va a guardar.
+exec node scripts/privado.mjs

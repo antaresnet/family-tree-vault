@@ -1,0 +1,20 @@
+{
+  "name": "arbol-familiar",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Árbol familiar privado: personas, documentos, cronología, lugares y relato. En tu equipo o en tu cuenta de Cloudflare.",
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "start": "node server.mjs",
+    "demo": "node scripts/demo.mjs && node server.mjs --data demo-data --port 4322",
+    "demo:datos": "node scripts/demo.mjs",
+    "check": "node scripts/check.mjs",
+    "import": "node scripts/import-gedcom.mjs",
+    "nube": "node scripts/nube.mjs",
+    "preparar": "node scripts/publicar.mjs preparar",
+    "publicar": "node scripts/publicar.mjs publicar",
+    "privado": "node scripts/privado.mjs",
+    "test": "node --test \"test/*.test.mjs\""
+  }
+}

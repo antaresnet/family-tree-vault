@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Pedir acceso · {{nombre}}</title>
+  <meta name="description" content="Si eres de la familia y no tienes invitación, pídela aquí.">
+  <meta name="theme-color" content="#f7f7f2">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icono-180.png">
+  <link rel="stylesheet" href="/portada.css">
+</head>
+<body>
+  <main>
+    <h1>Pedir acceso</h1>
+    <p class="lema">Si eres de la familia y nadie te ha invitado todavía, dinos quién eres.</p>
+    <form method="post" action="/pedir">
+      <p class="aviso" id="aviso" role="alert" hidden></p>
+      <div class="campo">
+        <label for="nombre">Tu nombre y apellido</label>
+        <input id="nombre" name="nombre" type="text" autocomplete="name" minlength="2" maxlength="80" required aria-describedby="aviso">
+      </div>
+      <div class="campo">
+        <label for="correo">Tu correo</label>
+        <p id="correo-nota">Será el que uses para entrar. Revisa que esté bien escrito.</p>
+        <input id="correo" name="correo" type="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="200" required aria-describedby="correo-nota aviso">
+      </div>
+      <div class="campo">
+        <label for="familia">¿De quién eres familia?</label>
+        <p id="familia-nota">Por ejemplo, de quién eres hijo o hija, o quiénes son tus abuelos.</p>
+        <textarea id="familia" name="familia" rows="4" maxlength="500" required aria-describedby="familia-nota aviso"></textarea>
+      </div>
+      <div class="trampa" aria-hidden="true"><label for="web">Deja esto vacío</label><input id="web" name="web" type="text" tabindex="-1" autocomplete="off"></div>
+      <button class="entrar" type="submit">Enviar solicitud</button>
+      <p class="nota">Solo lo leerá la persona que cuida el baúl.</p>
+    </form>
+    <p class="volver"><a href="/">Volver al inicio</a></p>
+  </main>
+</body>
+</html>
