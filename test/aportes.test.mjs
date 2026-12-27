@@ -76,10 +76,26 @@ test('dibujos: cada persona sale una vez y nadie se pierde', () => {
   const ix = buildIndex(data()), family = familyTrees(ix, 'yo');
   assert.equal(family.nodes.size, 7);
   for (const spots of [treeLayout(family), circleLayout(family)]) { assert.equal(spots.size, 7); const seen = [...spots.values()].map((p) => `${p.x.toFixed(3)},${p.y.toFixed(3)}`); assert.equal(new Set(seen).size, 7); }
-  assert.ok(linksOf(ix, family.nodes).every((l) => family.nodes.has(l.a) && family.nodes.has(l.b)));
+  assert.ok(linksOf(ix, family).every((l) => family.nodes.has(l.a) && family.nodes.has(l.b)));
   const lives = livesOf(ix, 2026);
   assert.equal(lives.get('yo').from, 1990); assert.equal(lives.get('yo').to, 2026); assert.ok(lives.get('pa').guessFrom && lives.get('pa').from < 1990); assert.ok(!lives.has('suelta'));
   assert.equal(new Set(lifeRows(family.nodes, lives)).size, lives.size);
+});
+
+test('dibujos: con varias parejas, cada hijo queda unido a su padre y a su madre', () => {
+  const kid = (id, father, mother) => ({ id, given: id, parents: [{ id: father, role: 'father' }, { id: mother, role: 'mother' }] }), who = (id) => ({ id, given: id, parents: [] });
+  const people = [who('pa'), who('ma'), who('ex1'), who('ex2'), who('novio'), kid('de2', 'pa', 'ex2'), kid('de1', 'pa', 'ex1'), kid('hermana', 'pa', 'ma'), kid('yo', 'pa', 'ma'), kid('otro2', 'pa', 'ex2'), kid('sobrina', 'novio', 'hermana')];
+  const unions = [['pa', 'ma'], ['pa', 'ex1'], ['pa', 'ex2'], ['novio', 'hermana']].map((partners, i) => ({ id: `u${i}`, partners }));
+  const ix = buildIndex({ meta: { root: 'yo' }, people, unions, documents: [], places: [], stories: [], chapters: [] }), family = familyTrees(ix, 'yo'), links = linksOf(ix, family), x = treeLayout(family);
+  const to = (id) => links.filter((l) => l.b === id && l.kind === 'parent').map((l) => [l.a, l.a2].filter(Boolean).join('+')).sort();
+  assert.deepEqual(to('hermana'), ['ma', 'pa']); assert.deepEqual(to('de1'), ['ex1', 'pa']); assert.deepEqual(to('de2'), ['ex2', 'pa']); assert.deepEqual(to('yo'), ['ma', 'pa']);
+  // Una pareja sola y junta sigue con una única línea que sale de entre los dos.
+  assert.deepEqual(to('sobrina'), ['novio+hermana']);
+  // Los hijos de cada madre van juntos y en el mismo orden que ellas; quien está más allá de otra pareja se une por encima.
+  assert.ok(x.get('ex2').x < x.get('ex1').x && x.get('ex1').x < x.get('pa').x);
+  assert.ok(Math.max(x.get('de2').x, x.get('otro2').x) < x.get('de1').x && x.get('de1').x < x.get('hermana').x && x.get('hermana').x < x.get('yo').x);
+  assert.deepEqual(links.filter((l) => l.kind === 'partner').map((l) => l.over), [0, 0, 1, 0]);
+  assert.equal(circleLayout(family).size, people.length);
 });
 
 test('descendientes y aniversarios', () => {

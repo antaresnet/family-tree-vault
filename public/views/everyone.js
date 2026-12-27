@@ -188,7 +188,7 @@ export function mount(host, app) {
       ctx.lineWidth = 1; ctx.strokeStyle = `rgb(228 229 219 / ${style.circle})`;
       for (let i = 1; i <= rings.n; i++) { ctx.beginPath(); ctx.arc(X(rings.x), Y(rings.y), rings.k * i * cam.k, 0, 7); ctx.stroke(); }
     }
-    // Líneas entre padres e hijos: se curvan de una forma en el árbol y de otra en el mapa.
+    // Líneas entre padres e hijos: se curvan de una forma en el árbol y de otra en el mapa. La de una pareja salta por encima de las que haya en medio.
     const pale = nodes.length > 300 ? 0.2 : 0.42;
     for (const l of links) {
       const c = byId.get(l.b), couple = l.kind === 'partner', other = l.a2 && byId.get(l.a2);
@@ -198,7 +198,7 @@ export function mount(host, app) {
       if (a < 0.01) continue;
       const hot = path.size && path.has(l.b) && (path.has(l.a) || path.has(l.a2)), joint = other ? 0.5 * (style.circle + style.tree) : 0, x1 = lerp(joint ? lerp(sx(p), sx(other), joint) : sx(p), sx(c), style.lives), y1 = joint ? lerp(sy(p), sy(other), joint) : sy(p), x2 = sx(c), y2 = sy(c), dx = x2 - x1, dy = y2 - y1;
       if (hot) a = Math.max(a, 0.9);
-      const mid = y1 + dy / 2, bend = style.map, c1x = lerp(x1 + dx / 3, x1, style.tree) + dy * 0.1 * bend, c1y = lerp(y1 + dy / 3, mid, style.tree) - Math.abs(dx) * 0.2 * bend, c2x = lerp(x1 + (dx * 2) / 3, x2, style.tree) + dy * 0.1 * bend, c2y = lerp(y1 + (dy * 2) / 3, mid, style.tree) - Math.abs(dx) * 0.2 * bend;
+      const mid = y1 + dy / 2 - (l.over ? (Math.abs(dx) * 0.22 * l.over) / (l.over + 1) : 0), bend = style.map, c1x = lerp(x1 + dx / 3, x1, style.tree) + dy * 0.1 * bend, c1y = lerp(y1 + dy / 3, mid, style.tree) - Math.abs(dx) * 0.2 * bend, c2x = lerp(x1 + (dx * 2) / 3, x2, style.tree) + dy * 0.1 * bend, c2y = lerp(y1 + (dy * 2) / 3, mid, style.tree) - Math.abs(dx) * 0.2 * bend;
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(c1x, c1y, c2x, c2y, x2, y2);
       ctx.strokeStyle = `rgb(${couple ? '160 164 152' : tone(l.a)} / ${a})`; ctx.lineWidth = hot ? 2 : 1; ctx.stroke();
     }
@@ -343,7 +343,7 @@ export function mount(host, app) {
   }
   function gather() {
     const old = byId;
-    family = familyTrees(ix(), app.root); lives = livesOf(ix(), year); links = linksOf(ix(), family.nodes);
+    family = familyTrees(ix(), app.root); lives = livesOf(ix(), year); links = linksOf(ix(), family);
     nodes = [...ix().people.keys()].map((id) => old.get(id) ?? { id, x: 0, y: 0, len: 0, r: 2, ox: 0, oy: 0, a: 0, town: null });
     byId = new Map(nodes.map((n) => [n.id, n]));
     order = [...nodes].sort((a, b) => ringOf(a.id) - ringOf(b.id));
