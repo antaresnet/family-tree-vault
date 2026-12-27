@@ -40,7 +40,7 @@ git push -u origin mi-cambio
 
 En `--rol` puedes poner `owner`, `family` o `tia`. Prueba siempre a 390 y 320 px de ancho.
 
-Al publicar y al hacer `git push` se guarda también una copia de `instancia/` en tu almacén privado, si ha cambiado (`scripts/copia.mjs`; ver [Copias](administrar.md#copias)).
+Al publicar y al hacer `git push` se guarda también una copia de `instancia/` y de la base de datos en tu almacén privado, si han cambiado (`scripts/copia.mjs`; ver [Copias](administrar.md#copias)).
 
 Las pruebas se pasan solas en cada cambio que llega a GitHub. Publicar en Cloudflare se hace desde tu equipo: el repositorio no tiene, ni debe tener, llaves de nadie.
 

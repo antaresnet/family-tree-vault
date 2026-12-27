@@ -57,24 +57,43 @@ La pantalla de entrada de Cloudflare puede llevar tu nombre y una frase que mand
 
 ## Copias
 
-### Tu configuración: `instancia/`
+Todas van a `arbol-familiar-copias`, un almacén privado de R2 en tu cuenta. El sitio no tiene acceso a él. Se guardan dos cosas:
 
-El árbol está en la nube y el programa en el repositorio, pero `instancia/` (nombre, dominios, identificadores, dibujos y notas) y `CLAUDE.local.md` solo existen en tu equipo. Su copia va a `arbol-familiar-copias`, un almacén privado de R2 en tu cuenta. El sitio no tiene acceso a él.
+- **Tu configuración**: `instancia/` (nombre, dominios, identificadores, dibujos y notas) y `CLAUDE.local.md`, que solo existen en tu equipo.
+- **La base de datos entera**: el árbol, los invitados, sus permisos, las solicitudes y el registro de cambios. Las fotos no van aquí: mira [El árbol y las fotos](#el-árbol-y-las-fotos-data).
 
-**Se hace sola** al publicar (`npm run publicar`) y antes de cada `git push`, y solo si algo ha cambiado. Si falla, avisa y no frena lo que estabas haciendo.
+**Se hacen solas** antes de publicar (`npm run publicar`) y antes de cada `git push`, y solo si algo ha cambiado. Si fallan, avisan y no frenan lo que estabas haciendo. Lo que cambia la familia entre una y otra no dispara ninguna: si hay mucho movimiento, ejecuta `npm run copia` de vez en cuando.
 
 | Quiero… | Hago… |
 | --- | --- |
 | Crear el almacén, una sola vez | `npm run copia -- crear` |
 | Guardar una copia ahora | `npm run copia` |
 | Ver las que hay | `npm run copia -- lista` |
-| Recuperar la última | `npm run copia -- recuperar` |
-| Recuperar una anterior | `npm run copia -- recuperar 2027-01-31` (o con la hora, `2027-01-31 18:05`) |
+| Recuperar mi configuración | `npm run copia -- recuperar` |
+| Recuperar la base de datos, como archivo | `npm run copia -- recuperar base` |
+| Recuperar una anterior | Añade la fecha: `npm run copia -- recuperar 2027-01-31` (o con la hora, `2027-01-31 18:05`) |
 
-- Cada copia se vuelve a descargar y se compara antes de darla por buena. Las anteriores no se borran nunca.
-- Recuperar no pisa nada: si ya tienes `instancia/`, la copia queda aparte, en `.salida/recuperada-…`, para que compares.
+- Cada copia se vuelve a descargar y se compara antes de darla por buena. La de la base de datos, además, se carga entera en una de paso para comprobar que se puede restaurar. Las anteriores no se borran nunca.
+- Recuperar no pisa nada: si ya tienes `instancia/`, la copia queda aparte, en `.salida/recuperada-…`, para que compares. La base de datos se queda en un archivo `.sql` y la nube sigue igual.
 - **En un equipo nuevo:** descarga el repositorio, `npx wrangler@4 login`, `npm run copia -- recuperar`, `npm run preparar` y `npm run nube -- bajar`. Con eso lo tienes todo otra vez. Los secretos no hacen falta: siguen en Cloudflare.
-- Son archivos `.tgz` normales: también se pueden descargar desde el panel, en R2, y abrir sin este programa.
+- Son archivos `.tgz` y `.sql.gz` normales: también se pueden descargar desde el panel, en R2, y abrir sin este programa. Llevan correos y datos de la familia: no los mandes a nadie.
+
+### Volver atrás la base de datos
+
+Para un cambio suelto no hace falta nada de esto: quien administra lo deshace en «Administrar», pestaña «Cambios». Esto es para un desastre.
+
+1. **Si ha sido hace poco**, Cloudflare guarda la historia de la base de datos: 7 días en el plan gratuito y 30 en el de pago. Es lo más rápido. Pon la hora exacta a la que quieres volver. Eso **pierde todo lo que se haya hecho después**, así que guarda antes una copia:
+   ```bash
+   npm run copia
+   npx wrangler@4 d1 time-travel restore arbol-familiar --config .salida/wrangler.json --timestamp "2027-01-31T18:05:00Z"
+   ```
+   La hora va en UTC. La orden pide confirmación y al terminar enseña un código para deshacerla: apúntalo.
+2. **Si es más antiguo, o la base de datos ya no existe**, usa una copia. Solo se carga en una base de datos vacía:
+   ```bash
+   npm run copia -- recuperar base 2027-01-31
+   npx wrangler@4 d1 execute arbol-familiar --remote --config .salida/wrangler.json --file .salida/base-….sql
+   ```
+   Si la base de datos ya no está, `npm run publicar` crea antes una vacía; no uses `-- tablas`, que la copia ya las trae. Si sigue ahí pero estropeada, prueba primero el punto 1: vaciarla o borrarla no tiene vuelta.
 
 ### El árbol y las fotos: `data/`
 

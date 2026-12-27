@@ -47,7 +47,7 @@ npm run publicar -- tablas
 
 La primera orden abre el navegador: comprueba que la sesión sea de la cuenta correcta. La segunda pasa las pruebas, crea la base de datos y el almacén, y publica las dos partes. La tercera prepara la base de datos.
 
-Y para no perder nunca tu configuración:
+Y para no perder nunca tu configuración ni la base de datos:
 
 ```bash
 npm run copia -- crear

@@ -52,12 +52,13 @@ async function publish(args) {
   if (what && !['arbol', 'portada'].includes(what)) throw stop(`No conozco «${what}». Puede ser: arbol, portada, tablas o secreto.`);
   if (what === 'portada' && !home) throw stop('No hay portada: falta tu dominio en «portada», en instancia/config.json.');
   await node('--test', 'test/*.test.mjs');
+  // Antes de cambiar nada, por si hubiera que volver atrás.
+  if (!trial) await backup();
   const deploy = (config) => show(['deploy', ...(trial ? ['--dry-run'] : [])], config);
   // Primero el árbol: la portada está unida a él y sin él no se puede publicar.
   if (what !== 'portada') await deploy(tree);
   if (home && what !== 'arbol') await deploy(home);
   console.log(trial ? '\nEnsayo terminado: no se ha publicado nada.' : '\nPublicado. Los datos no se han tocado.');
-  if (!trial) await backup();
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
