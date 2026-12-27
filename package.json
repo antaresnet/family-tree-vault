@@ -2,6 +2,7 @@
   "name": "arbol-familiar",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Árbol familiar privado: personas, documentos, cronología, lugares y relato. En tu equipo o en tu cuenta de Cloudflare.",
   "engines": { "node": ">=22.13" },

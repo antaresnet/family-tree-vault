@@ -63,4 +63,6 @@ Antes de cada commit, `npm run privado` comprueba que no se cuele nada tuyo: ni 
 - [Seguridad y qué hacer si te atacan](docs/seguridad.md)
 - [Cómo está hecho y cómo se cambia](docs/desarrollo.md)
 
-El mapa del mundo es de [Natural Earth](https://www.naturalearthdata.com), de dominio público.
+## Licencia
+
+[MIT](LICENSE): puedes usarlo, cambiarlo y compartirlo si conservas el aviso de autoría. El mapa del mundo es de [Natural Earth](https://www.naturalearthdata.com), de dominio público.
