@@ -38,7 +38,7 @@ Este repositorio solo tiene el programa. Lo de cada familia vive en carpetas que
 | Carpeta | Qué hay | Dónde se conserva |
 | --- | --- | --- |
 | `data/` | Personas, documentos y fotos | En tu equipo y, si publicas, en tu Cloudflare |
-| `instancia/` | Nombre de la familia, dominio, identificadores y dibujos propios | Solo en tu equipo: haz copia |
+| `instancia/` | Nombre de la familia, dominio, identificadores y dibujos propios | En tu equipo, con copia privada en tu Cloudflare: `npm run copia` |
 | `.salida/` | Lo que se genera para publicar | Se puede borrar siempre |
 
 Antes de cada commit, `npm run privado` comprueba que no se cuele nada tuyo: ni correos, ni llaves, ni nombres que estén en tu árbol. Se activa con `npm run preparar`.
@@ -53,6 +53,7 @@ Antes de cada commit, `npm run privado` comprueba que no se cuele nada tuyo: ni 
 | Revisar fechas imposibles y vínculos sin prueba | `npm run check` |
 | Revisar mi configuración | `npm run preparar` |
 | Publicar el programa | `npm run publicar` |
+| Guardar copia de mi configuración, o recuperarla | `npm run copia` · `npm run copia -- recuperar` |
 | Llevar el árbol a la nube, o traerlo | `npm run nube -- subir` · `npm run nube -- bajar` |
 | Pasar las pruebas | `npm test` |
 

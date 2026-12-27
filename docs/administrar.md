@@ -57,6 +57,27 @@ La pantalla de entrada de Cloudflare puede llevar tu nombre y una frase que mand
 
 ## Copias
 
-- `npm run nube -- bajar` trae el árbol y las fotos a `data/`. **Para hacer una copia de seguridad, copia esa carpeta**, y también `instancia/`.
+### Tu configuración: `instancia/`
+
+El árbol está en la nube y el programa en el repositorio, pero `instancia/` (nombre, dominios, identificadores, dibujos y notas) y `CLAUDE.local.md` solo existen en tu equipo. Su copia va a `arbol-familiar-copias`, un almacén privado de R2 en tu cuenta. El sitio no tiene acceso a él.
+
+**Se hace sola** al publicar (`npm run publicar`) y antes de cada `git push`, y solo si algo ha cambiado. Si falla, avisa y no frena lo que estabas haciendo.
+
+| Quiero… | Hago… |
+| --- | --- |
+| Crear el almacén, una sola vez | `npm run copia -- crear` |
+| Guardar una copia ahora | `npm run copia` |
+| Ver las que hay | `npm run copia -- lista` |
+| Recuperar la última | `npm run copia -- recuperar` |
+| Recuperar una anterior | `npm run copia -- recuperar 2027-01-31` (o con la hora, `2027-01-31 18:05`) |
+
+- Cada copia se vuelve a descargar y se compara antes de darla por buena. Las anteriores no se borran nunca.
+- Recuperar no pisa nada: si ya tienes `instancia/`, la copia queda aparte, en `.salida/recuperada-…`, para que compares.
+- **En un equipo nuevo:** descarga el repositorio, `npx wrangler@4 login`, `npm run copia -- recuperar`, `npm run preparar` y `npm run nube -- bajar`. Con eso lo tienes todo otra vez. Los secretos no hacen falta: siguen en Cloudflare.
+- Son archivos `.tgz` normales: también se pueden descargar desde el panel, en R2, y abrir sin este programa.
+
+### El árbol y las fotos: `data/`
+
+- El árbol bueno es el de la nube. `npm run nube -- bajar` lo trae entero a `data/`, con las fotos. Hazlo de vez en cuando y copia esa carpeta a otro disco: así tienes el árbol también fuera de Cloudflare.
 - Antes de cada cambio hecho en tu equipo se guarda la versión anterior en `data/.history/` (las últimas 200).
 - La exportación GEDCOM normal oculta a quien vive o podría vivir. La «completa» no: no la publiques.

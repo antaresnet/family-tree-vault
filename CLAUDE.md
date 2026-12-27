@@ -36,6 +36,7 @@ Después de tocar código: `npm test`. Si cambia lo que alguien ve o hace, tambi
 - Lo de cada familia vive en `instancia/` (configuración, dibujos, notas), `data/` y `CLAUDE.local.md`, que git no guarda. Si algo depende de la familia, es un campo de `instancia/config.json`, no una constante.
 - `scripts/instancia.mjs` lee esa configuración y escribe en `.salida/` los ajustes de wrangler y la portada. No hay `wrangler.jsonc` en la raíz: nunca llamar a `wrangler deploy` a mano, sino `npm run publicar` (`-- arbol`, `-- portada`, `-- tablas`, `-- --ensayo`), y solo con permiso del usuario.
 - `npm run privado` revisa lo que git va a guardar y corre solo antes de cada commit. No saltárselo con `--no-verify`; si avisa de un nombre corriente de un ejemplo, se añade a `permitir` en `instancia/privado.json`, después de mirarlo.
+- **Todo cambio o mejora termina con su copia.** `instancia/` y `CLAUDE.local.md` no están en ningún otro sitio: después de tocarlos, y al acabar cualquier trabajo en el programa, ejecutar `npm run copia` y comprobar que dice «Copia guardada y comprobada» o «ya está al día». También corre sola al publicar y antes de cada `git push` (`.githooks/pre-push`), pero ahí un fallo solo avisa. `scripts/copia.mjs` nunca borra una copia ni pisa lo que hay al recuperar, y el Worker nunca tiene acceso a ese almacén.
 - El Worker, la base de datos y el almacén se llaman `arbol-familiar` en todas las cuentas (`TREE`): cambiarlo dejaría a las familias que ya publicaron con un árbol vacío.
 
 ## Formato de `data/`

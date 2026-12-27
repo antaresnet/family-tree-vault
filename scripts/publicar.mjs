@@ -10,6 +10,7 @@ import { access, cp, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { show, wrangler } from './cloudflare.mjs';
+import { backup } from './copia.mjs';
 import { CONFIG, EXAMPLE, OWN, prepare, readConfig, ROOT, stop, TREE } from './instancia.mjs';
 
 const node = (...args) => new Promise((done, failed) => spawn(process.execPath, args, { cwd: ROOT, stdio: 'inherit' }).on('error', failed).on('exit', (code) => (code ? failed(stop('Las pruebas fallan: no se publica nada hasta que pasen.')) : done())));
@@ -24,6 +25,7 @@ export function missing(c) {
     !cf.reglaFamilia && 'cloudflare.reglaFamilia: hay que añadir cada correo invitado a mano en Cloudflare.',
     !c.portada && 'portada: no hay página de bienvenida ni «Pedir acceso».',
     !c.remitente && 'remitente: no salen avisos por correo.',
+    !cf.copias && 'cloudflare.copias: esta carpeta, instancia/, solo existe en este equipo. Se arregla con: npm run copia -- crear',
     !cf.zona && 'cloudflare.zona: el vigía solo mira lo que pasa dentro del árbol.',
   ].filter(Boolean);
 }
@@ -55,6 +57,7 @@ async function publish(args) {
   if (what !== 'portada') await deploy(tree);
   if (home && what !== 'arbol') await deploy(home);
   console.log(trial ? '\nEnsayo terminado: no se ha publicado nada.' : '\nPublicado. Los datos no se han tocado.');
+  if (!trial) await backup();
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

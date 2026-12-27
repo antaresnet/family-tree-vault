@@ -15,6 +15,7 @@
     "nube": "node scripts/nube.mjs",
     "preparar": "node scripts/publicar.mjs preparar",
     "publicar": "node scripts/publicar.mjs publicar",
+    "copia": "node scripts/copia.mjs",
     "privado": "node scripts/privado.mjs",
     "test": "node --test \"test/*.test.mjs\""
   }

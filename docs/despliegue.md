@@ -33,8 +33,9 @@ La primera vez crea `instancia/config.json`. Ábrelo y rellena lo que ya sepas; 
 | `cloudflare.zona` | «Zone ID». En la página de tu dominio, al final de «Overview», apartado «API». Vacío hasta el paso 9 |
 | `cloudflare.equipo`, `audiencia`, `reglaFamilia` | Salen en los pasos 4 y 5 |
 | `cloudflare.workerPortada` | Nombre del Worker de la portada. Puedes dejar el que viene |
+| `cloudflare.copias` | El almacén de las copias. Se rellena solo en el paso 2 |
 
-Aquí no va ninguna contraseña. Aun así, la carpeta `instancia/` no se sube nunca: guarda una copia en otro sitio.
+Aquí no va ninguna contraseña. Aun así, la carpeta `instancia/` no se sube nunca al repositorio: su copia va a un almacén privado de tu cuenta, que se crea en el paso siguiente.
 
 ## 2. Publicar el programa, sin datos
 
@@ -45,6 +46,15 @@ npm run publicar -- tablas
 ```
 
 La primera orden abre el navegador: comprueba que la sesión sea de la cuenta correcta. La segunda pasa las pruebas, crea la base de datos y el almacén, y publica las dos partes. La tercera prepara la base de datos.
+
+Y para no perder nunca tu configuración:
+
+```bash
+npm run copia -- crear
+npm run copia
+```
+
+Eso crea un almacén privado, distinto del de las fotos, y guarda la primera copia. Desde entonces se hace sola; mira [Copias](administrar.md#copias).
 
 Con `-- --ensayo` al final, `npm run publicar` hace lo mismo sin publicar nada.
 

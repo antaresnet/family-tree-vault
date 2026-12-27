@@ -1,0 +1,4 @@
+#!/bin/sh
+# Lo que solo existe en este equipo se copia a la nube cada vez que se sube un cambio. Si falla, avisa y no frena la subida.
+npm run -s copia -- --auto </dev/null
+exit 0

@@ -9,11 +9,11 @@ import { scan, secretsOf } from '../scripts/privado.mjs';
 import { missing } from '../scripts/publicar.mjs';
 
 const raw = JSON.parse(await readFile(EXAMPLE, 'utf8')), HEX = '0123456789abcdef'.repeat(2);
-const full = { ...raw, remitente: 'avisos@ejemplo.org', cloudflare: { cuenta: HEX, zona: HEX, equipo: 'https://equipo-ejemplo.cloudflareaccess.com', audiencia: HEX + HEX, reglaFamilia: '00000000-0000-4000-8000-000000000000', workerPortada: 'mi-portada' } };
+const full = { ...raw, remitente: 'avisos@ejemplo.org', cloudflare: { cuenta: HEX, zona: HEX, equipo: 'https://equipo-ejemplo.cloudflareaccess.com', audiencia: HEX + HEX, reglaFamilia: '00000000-0000-4000-8000-000000000000', workerPortada: 'mi-portada', copias: 'mis-copias' } };
 
 test('instancia: el ejemplo vale tal cual y dice lo que falta', () => {
   const c = clean(raw), app = treeConfig(c);
-  assert.equal(missing(c).length, 5); assert.deepEqual(missing(clean(full)), []);
+  assert.equal(missing(c).length, 6); assert.deepEqual(missing(clean(full)), []);
   for (const key of ['account_id', 'send_email']) assert.equal(key in app, false, key);
   for (const key of ['TEAM_DOMAIN', 'POLICY_AUD', 'DOOR_POLICY', 'ZONE_ID', 'MAIL_FROM']) assert.equal(key in app.vars, false, `${key} vacío no se manda`);
 });
@@ -23,6 +23,7 @@ test('instancia: con todo escrito, el árbol tiene una sola dirección y ningún
   assert.equal(app.assets.run_worker_first, true, 'nada se entrega sin pasar por el programa'); assert.equal(site.account_id, HEX); assert.equal(site.name, 'mi-portada');
   assert.deepEqual(Object.keys(app.vars).sort(), ['ACCOUNT_ID', 'CONTACT', 'DOOR_POLICY', 'HOME', 'MAIL_FROM', 'NAME', 'POLICY_AUD', 'SITE', 'TEAM_DOMAIN', 'ZONE_ID']);
   assert.doesNotMatch(JSON.stringify([app, site]), /WATCH_TOKEN|DOOR_TOKEN|OWNERS/, 'los secretos no van en el archivo');
+  assert.doesNotMatch(JSON.stringify([app, site]), /mis-copias/, 'el sitio no llega a las copias');
 });
 test('instancia: sin dominio propio también funciona, con lo que eso permite', () => {
   const c = clean({ ...raw, arbol: 'arbol-familiar.mi-cuenta.workers.dev', portada: '' }), app = treeConfig(c);
@@ -31,7 +32,7 @@ test('instancia: sin dominio propio también funciona, con lo que eso permite', 
   assert.throws(() => clean({ ...full, portada: '' }), /hace falta la portada/);
 });
 test('instancia: un dato mal escrito se explica antes de publicar', () => {
-  for (const [change, says] of [[{ arbol: 'https://arbol.ejemplo.org/' }, /arbol: .*sin https/], [{ nombre: '' }, /nombre:/], [{ contacto: 'yo' }, /contacto:/], [{ pais: 'español' }, /pais:/], [{ cloudflare: { cuenta: 'abc' } }, /cloudflare\.cuenta:/], [{ cloudflare: { equipo: 'equipo-ejemplo.cloudflareaccess.com' } }, /cloudflare\.equipo:/]]) assert.throws(() => clean({ ...raw, ...change }), says);
+  for (const [change, says] of [[{ arbol: 'https://arbol.ejemplo.org/' }, /arbol: .*sin https/], [{ nombre: '' }, /nombre:/], [{ contacto: 'yo' }, /contacto:/], [{ pais: 'español' }, /pais:/], [{ cloudflare: { cuenta: 'abc' } }, /cloudflare\.cuenta:/], [{ cloudflare: { copias: 'arbol-familiar' } }, /nunca el de las fotos/], [{ cloudflare: { equipo: 'equipo-ejemplo.cloudflareaccess.com' } }, /cloudflare\.equipo:/]]) assert.throws(() => clean({ ...raw, ...change }), says);
 });
 test('instancia: en la portada solo entran dibujos que sustituyen a otro', async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), 'instancia-')), own = path.join(dir, 'propio'), to = path.join(dir, 'sale'), c = clean(raw);

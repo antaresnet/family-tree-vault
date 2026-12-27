@@ -18,7 +18,7 @@ const RULES = {
   pais: [/^[a-z]{2}_[A-Z]{2}$/, 'idioma y país, como es_ES o es_MX', true], arbol: [HOST, 'la dirección del árbol, sin https:// ni barras', true], portada: [HOST, 'tu dominio, sin https:// ni barras'],
   contacto: [MAIL, 'el correo que verá la familia'], remitente: [MAIL, 'el correo que firma los avisos'],
   'cloudflare.cuenta': [HEX, 'el «Account ID»: 32 letras y números'], 'cloudflare.zona': [HEX, 'el «Zone ID»: 32 letras y números'], 'cloudflare.equipo': [/^https:\/\/[a-z0-9-]+\.cloudflareaccess\.com$/, 'https://tu-equipo.cloudflareaccess.com'],
-  'cloudflare.audiencia': [/^[0-9a-f]{64}$/, 'el «Audience» de la aplicación: 64 letras y números'], 'cloudflare.reglaFamilia': [/^[0-9a-f-]{36}$/, 'el identificador de la regla «Familia»'], 'cloudflare.workerPortada': [/^[a-z0-9][a-z0-9-]{1,50}$/, 'minúsculas, números y guiones'],
+  'cloudflare.audiencia': [/^[0-9a-f]{64}$/, 'el «Audience» de la aplicación: 64 letras y números'], 'cloudflare.reglaFamilia': [/^[0-9a-f-]{36}$/, 'el identificador de la regla «Familia»'], 'cloudflare.workerPortada': [/^[a-z0-9][a-z0-9-]{1,50}$/, 'minúsculas, números y guiones'], 'cloudflare.copias': [/^(?!arbol-familiar$)[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/, 'el almacén de las copias: minúsculas, números y guiones, y nunca el de las fotos'],
 };
 /** La configuración completa, con lo que falte vacío. Se para si algo no puede ser. */
 export function clean(raw) {
