@@ -3,6 +3,7 @@
 import { applyOps, closeFamily, easyName, fold, fullName, kinship, parentLinks, validate } from './model.js';
 import { formatDate, parseDate, yearOf } from './dates.js';
 import { familyTrees, livesOf } from './layouts.js';
+import { childrenOfOne } from './vinculos.js';
 
 export const KINDS = { datos: 'Datos de una persona', familiar: 'Un familiar que falta', foto: 'Foto o documento', historia: 'Una historia', error: 'Algo que corregir' };
 export const RELATIONS = { father: 'padre', mother: 'madre', partner: 'pareja', child: 'hijo o hija', sibling: 'hermano o hermana' };
@@ -13,6 +14,10 @@ const CERTAINTY = { vivido: 'confirmed', contado: 'probable', papel: 'probable',
 const ID = /^[\w-]{1,120}$/, FILE = /^[a-z0-9][\w.-]{0,140}\.(png|jpe?g|webp|gif|avif|pdf)$/i;
 
 export { easyName };
+
+const PARENTS = ['father', 'mother'];
+/** «Ana, Bruno y Eva». */
+export const listed = (names) => new Intl.ListFormat('es').format(names);
 
 const problem = (message) => Object.assign(new Error(message), { status: 400 });
 
@@ -29,14 +34,16 @@ export function cleanAporte(raw) {
     birthDate: date(f.birthDate), birthPlace: text(f.birthPlace, 160), deathDate: date(f.deathDate), deathPlace: text(f.deathPlace, 160), occupation: text(f.occupation, 160),
   });
   const files = Array.isArray(raw.files) ? raw.files.filter((x) => typeof x === 'string' && FILE.test(x)).slice(0, 30) : [];
+  // Quien ya está en el árbol solo se enlaza: sus datos no se tocan desde aquí.
+  const found = raw.kind === 'familiar' && PARENTS.includes(raw.relation) && typeof raw.found === 'string' && ID.test(raw.found) ? raw.found : '';
   const out = prune({
-    kind: raw.kind, person: typeof raw.person === 'string' && ID.test(raw.person) ? raw.person : '', relation: oneOf(raw.relation, RELATIONS), share: raw.kind === 'familiar' && typeof raw.share === 'string' && ID.test(raw.share) ? raw.share : '', facts, people: ids(raw.people), others: text(raw.others, 500),
+    kind: raw.kind, person: typeof raw.person === 'string' && ID.test(raw.person) ? raw.person : '', relation: oneOf(raw.relation, RELATIONS), share: raw.kind === 'familiar' && typeof raw.share === 'string' && ID.test(raw.share) ? raw.share : '', found, facts: found ? {} : facts, people: ids(raw.people), others: text(raw.others, 500),
     paper: oneOf(raw.paper, PAPERS), title: text(raw.title, 160), text: text(raw.text, 12000), date: date(raw.date), place: text(raw.place, 160), files, source: oneOf(raw.source, SOURCES), teller: text(raw.teller, 160), name: text(raw.name, 120),
   });
   if (!out.name) throw problem('Falta tu nombre');
   if (['datos', 'familiar', 'error'].includes(out.kind) && !out.person) throw problem('Falta decir de quién se trata');
   if (out.kind === 'datos' && !out.facts && !out.text) throw problem('Aún no has contado nada');
-  if (out.kind === 'familiar' && (!out.relation || !out.facts?.given)) throw problem('Falta el nombre o el parentesco');
+  if (out.kind === 'familiar' && (!out.relation || !(out.facts?.given || out.found))) throw problem('Falta el nombre o el parentesco');
   if (out.kind === 'foto' && !out.files) throw problem('Falta la foto o el documento');
   if (['historia', 'error'].includes(out.kind) && !out.text) throw problem('Falta el texto');
   return out;
@@ -98,14 +105,18 @@ export function opsFor(ix, aporte, keys = Object.keys(aporte.facts ?? {})) {
     ops.push({ collection: 'people', item: whole({ ...merge(base), ...(against.length && { notes: [base.notes, ...against].filter(Boolean).join('\n') }) }) });
     people = [base.id];
   } else if (aporte.kind === 'familiar') {
-    if (!base) throw new Error('Esa persona ya no está en el árbol');
-    const sexOf = { father: 'M', mother: 'F' }[aporte.relation] ?? facts.sex ?? 'U', person = { ...merge({ id: `p-${mark}` }), sex: sexOf, parents: [] };
+    if (!base || (aporte.found && !ix.people.has(aporte.found))) throw new Error('Esa persona ya no está en el árbol');
+    const sexOf = { father: 'M', mother: 'F' }[aporte.relation] ?? facts.sex ?? 'U', person = ix.people.get(aporte.found) ?? { ...merge({ id: `p-${mark}` }), sex: sexOf, parents: [] };
+    let about = [base];
     const roleOf = (x) => ({ M: 'father', F: 'mother' })[x.sex], link = (to, role) => prune({ id: to, role, status, docs: [docId] });
-    if (aporte.relation === 'father' || aporte.relation === 'mother') {
-      if (parentLinks(ix, base)[aporte.relation === 'father' ? 0 : 1]) throw new Error(`${base.given} ya tiene ${RELATIONS[aporte.relation]} en el árbol. Corrígelo desde su ficha.`);
-      const other = base.parents?.[0]?.id;
-      ops.push({ collection: 'people', item: { ...base, parents: [...(base.parents ?? []), link(person.id, aporte.relation)] } });
-      if (other) ops.push({ collection: 'unions', item: { id: `u-${mark}`, partners: aporte.relation === 'father' ? [person.id, other] : [other, person.id] } });
+    if (PARENTS.includes(aporte.relation)) {
+      // Puede serlo también de sus hermanos. A quien ya tiene el suyo no se le cambia.
+      const slot = PARENTS.indexOf(aporte.relation);
+      about = [...new Set([base, ...people.map((id) => ix.people.get(id))])].filter((c) => c.id !== person.id && !parentLinks(ix, c)[slot]);
+      if (!about.length) throw new Error(`${base.given} ya tiene ${RELATIONS[aporte.relation]} en el árbol. Corrígelo desde su ficha.`);
+      for (const c of about) ops.push({ collection: 'people', item: { ...c, parents: [...(c.parents ?? []), link(person.id, aporte.relation)] } });
+      const others = [...new Set(about.map((c) => parentLinks(ix, c)[1 - slot]?.id))].filter((id) => id && id !== person.id && !(ix.unionsOf.get(id) ?? []).some((u) => u.partners.includes(person.id)));
+      others.forEach((id, i) => ops.push({ collection: 'unions', item: { id: `u-${mark}${i ? `-${i}` : ''}`, partners: slot ? [id, person.id] : [person.id, id] } }));
     } else if (aporte.relation === 'partner') ops.push({ collection: 'unions', item: { id: `u-${mark}`, partners: [base.id, person.id], docs: [docId] } });
     else if (aporte.relation === 'child') {
       const partners = closeFamily(ix, base.id).partners.map((x) => x.person), other = aporte.share ? partners.find((x) => x.id === aporte.share) : partners.length === 1 && partners[0];
@@ -115,12 +126,13 @@ export function opsFor(ix, aporte, keys = Object.keys(aporte.facts ?? {})) {
       const common = base.parents.filter((l) => l.id === aporte.share);
       person.parents = (common.length ? common : base.parents).map((l) => link(l.id, l.role));
     }
-    ops.push({ collection: 'people', item: person });
-    people = [person.id, base.id];
+    if (!aporte.found) ops.push({ collection: 'people', item: person });
+    people = [person.id, ...about.map((c) => c.id)];
   }
 
   const told = [SOURCES[aporte.source], aporte.teller && `(${aporte.teller})`].filter(Boolean).join(' '), said = aporte.kind === 'historia' ? '' : aporte.text;
-  const lines = [...Object.entries(aporte.facts ?? {}).map(([k, v]) => `${FACTS[k]}: ${showFact(k, v)}.`), said, aporte.others && `También aparecen: ${aporte.others}.`, `Aportado por ${who}${told ? `. ${told}` : ''}.`];
+  const claim = aporte.kind === 'familiar' && PARENTS.includes(aporte.relation) && `Es ${aporte.relation === 'father' ? 'el padre' : 'la madre'} de ${listed(people.slice(1).map((id) => fullName(ix.people.get(id))))}.`;
+  const lines = [claim, ...Object.entries(aporte.facts ?? {}).map(([k, v]) => `${FACTS[k]}: ${showFact(k, v)}.`), said, aporte.others && `También aparecen: ${aporte.others}.`, `Aportado por ${who}${told ? `. ${told}` : ''}.`];
   const [file, ...pages] = aporte.files ?? [], first = ix.people.get(people[0]) ?? (aporte.kind === 'familiar' ? ops.at(-1).item : null);
   const title = aporte.kind === 'foto' ? aporte.title || [{ foto: 'Foto', carta: 'Carta', prensa: 'Recorte', otro: 'Documento' }[aporte.paper] ?? 'Documento', first && `de ${fullName(first)}`].filter(Boolean).join(' ') : `Testimonio de ${who}${first ? ` sobre ${fullName(first)}` : ''}`;
   ops.push({ collection: 'documents', item: { ...prune({ id: docId, type: aporte.kind === 'foto' ? aporte.paper ?? 'otro' : 'testimonio', title, date: aporte.kind === 'foto' ? aporte.date : day, place: aporte.kind === 'foto' ? place(aporte.place) : undefined, archive: `Familia: ${who}`, summary: lines.filter(Boolean).join('\n\n'), file, pages }), people } });
@@ -140,19 +152,43 @@ export function newProblems(data, ops) {
  */
 export function easyOps(data, ix, aporte) {
   if (aporte.kind === 'error' || (aporte.kind === 'datos' && compareFacts(ix, aporte).some((r) => r.state === 'distinto'))) return null;
-  if (aporte.kind === 'familiar') {
-    const first = (p) => fold(p.given ?? '').trim().split(/\s+/)[0], whole = fold(fullName(aporte.facts)), base = ix.people.get(aporte.person);
+  const base = ix.people.get(aporte.person), parent = PARENTS.indexOf(aporte.relation);
+  if (aporte.kind === 'familiar' && parent >= 0 && [base, ...(aporte.people ?? []).map((id) => ix.people.get(id))].some((c) => c && parentLinks(ix, c)[parent])) return null;
+  if (aporte.kind === 'familiar' && !aporte.found) {
+    const first = (p) => fold(p.given ?? '').trim().split(/\s+/)[0], whole = fold(fullName(aporte.facts));
     const { partners, siblings, children } = base ? closeFamily(ix, base.id) : { partners: [], siblings: [], children: [] };
-    if ([...partners.map((x) => x.person), ...siblings, ...children].some((p) => first(p) === first(aporte.facts)) || [...ix.people.values()].some((p) => fold(fullName(p)) === whole)) return null;
+    // De una madre nueva se mira también si el padre ya tenía una pareja que se llama igual.
+    const couples = parent >= 0 && base ? parentLinks(ix, base).filter(Boolean).flatMap((l) => closeFamily(ix, l.id).partners) : [];
+    if ([...[...partners, ...couples].map((x) => x.person), ...siblings, ...children].some((p) => first(p) === first(aporte.facts)) || [...ix.people.values()].some((p) => fold(fullName(p)) === whole)) return null;
   }
   try { const ops = opsFor(ix, aporte); return ops.length && !newProblems(data, ops).length ? ops : null; } catch { return null; }
 }
 
-/** Preguntas que le faltan al árbol, de los parientes más cercanos a los más lejanos: [{ person, ask, text }] */
-export function openQuestions(ix, rootId, isMe = false) {
+/**
+ * Hijos de `id` a los que les falta el otro padre o madre: { ask: 'father'|'mother', kids }. null si no falta ninguno o no se sabe cuál de los dos es.
+ * `told` son las respuestas que esperan revisión, como «p-id:mother».
+ */
+export function halfKnown(ix, id, told = new Set()) {
+  const own = ix.people.get(id), role = (c) => c.parents.find((l) => l.id === id)?.role ?? { M: 'father', F: 'mother' }[own.sex];
+  const kids = childrenOfOne(ix, id).filter((c) => role(c)), ask = kids.length && role(kids[0]) === 'father' ? 'mother' : 'father';
+  const rest = kids.filter((c) => role(c) !== ask && !told.has(`${c.id}:${ask}`));
+  return rest.length ? { ask, kids: rest } : null;
+}
+/** Nombres de pila de un grupo, sin alargarse: «Ana, Bruno y 4 más». */
+function shortList(people) {
+  const first = people.map((p) => easyName(p.given?.split(/\s+/)[0])), names = new Set(first).size < first.length ? people.map((p) => easyName(p.given)) : first;
+  return listed(names.length > 3 ? [...names.slice(0, 2), `${names.length - 2} más`] : names);
+}
+
+/**
+ * Preguntas que le faltan al árbol, de los parientes más cercanos a los más lejanos: [{ key, person, ask, text }].
+ * Por la madre o el padre de varios hermanos se pregunta una sola vez: `of` es el que ya se conoce y `kids`, todos ellos.
+ */
+export function openQuestions(ix, rootId, isMe = false, told = new Set()) {
   const { nodes } = familyTrees(ix, rootId), out = [];
   const near = [...nodes.values()].filter((n) => isMe || n.id !== rootId);
-  const ask = (person, what, text) => out.push({ key: `${person.id}:${what}`, person: person.id, ask: what, text });
+  const ask = (person, what, text, more) => out.push({ key: `${person.id}:${what}`, person: person.id, ask: what, text, ...more });
+  const WHO = { father: 'padre', mother: 'madre' }, the = (what) => (what === 'father' ? 'el padre' : 'la madre');
   for (const n of near) {
     const own = n.id === rootId;
     const p = ix.people.get(n.id), name = easyName(fullName(p)), dead = !!p.death, year = yearOf(p.birth?.date);
@@ -162,11 +198,17 @@ export function openQuestions(ix, rootId, isMe = false) {
     if (!p.birth?.date) ask(p, 'birthDate', own ? '¿Cuándo naciste?' : `¿Cuándo nació ${name}?`);
     if (!p.birth?.place) ask(p, 'birthPlace', own ? '¿Dónde naciste?' : `¿Dónde nació ${name}?`);
     if (dead && !p.death.date) ask(p, 'deathDate', `¿Cuándo murió ${name}?`);
-    if (n.direct) parentLinks(ix, p).forEach((l, i) => { if (!l) ask(p, i ? 'mother' : 'father', own ? `¿Cómo se llama tu ${i ? 'madre' : 'padre'}?` : `¿Cómo se llama${p.living ? '' : 'ba'} ${i ? 'la madre' : 'el padre'} de ${name}?`); });
+    if (n.direct && !parentLinks(ix, p).some(Boolean)) for (const what of PARENTS) ask(p, what, own ? `¿Cómo se llama tu ${WHO[what]}?` : `¿Cómo se llama${p.living ? '' : 'ba'} ${the(what)} de ${name}?`);
+    const half = halfKnown(ix, n.id, told);
+    if (half) {
+      // Si quien lee es uno de los hermanos, se le pregunta por lo suyo; si no, primero quien está en la línea directa.
+      const mine = isMe && half.kids.find((c) => c.id === rootId), first = mine || (half.kids.find((c) => nodes.get(c.id)?.direct) ?? half.kids[0]), kids = [first, ...half.kids.filter((c) => c !== first)];
+      ask(first, half.ask, mine ? `¿Cómo se llama tu ${WHO[half.ask]}?` : `¿Cómo se llama${kids.some((c) => c.living) ? '' : 'ba'} ${the(half.ask)} de ${kids.length > 1 ? shortList(kids) : easyName(fullName(first))}?`, { of: n.id, kids: kids.map((c) => c.id) });
+    }
   }
-  // De lo más cercano, que es lo que se sabe seguro, a lo más lejano, y alternando personas.
-  const turns = new Map();
-  return out.map((q) => { const t = turns.get(q.person) ?? 0; turns.set(q.person, t + 1); const n = nodes.get(q.person); return [t + n.ring + (n.direct ? 0 : 0.5), q]; }).sort((a, b) => a[0] - b[0]).map(([, q]) => q);
+  // De lo más cercano, que es lo que se sabe seguro, a lo más lejano, y alternando personas. Lo que completa a varios hermanos no espera turno.
+  const turns = new Map(), far = (id) => { const n = nodes.get(id); return n.ring + (n.direct ? 0 : 0.5); };
+  return out.filter((q) => !told.has(q.key)).map((q) => { if (q.of) return [far(q.of), q]; const t = turns.get(q.person) ?? 0; turns.set(q.person, t + 1); return [t + far(q.person), q]; }).sort((a, b) => a[0] - b[0]).map(([, q]) => q);
 }
 
 /** Con quién comparte padres quien se añade, para preguntarlo y para revisarlo. Un hermano puede serlo solo de padre o de madre. */

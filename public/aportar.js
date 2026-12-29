@@ -1,9 +1,9 @@
 // Formulario para la familia: una pregunta por pantalla. Si quien escribe puede editar y lo que cuenta solo completa lo que faltaba,
 // entra en el árbol al momento; lo demás espera revisión.
-import { buildIndex, fold, fullName, initials, parentLinks } from './lib/model.js';
+import { buildIndex, closeFamily, fold, fullName, initials, parentLinks } from './lib/model.js';
 import { lifespan, parseDate, formatDate } from './lib/dates.js';
 import { familyTrees } from './lib/layouts.js';
-import { cleanAporte, easyName, easyOps, FACTS, KINDS, kinFor, openQuestions, PAPERS, readers, RELATIONS, shareOptions, showFact, SOURCES } from './lib/aportes.js';
+import { cleanAporte, easyName, easyOps, FACTS, halfKnown, KINDS, kinFor, listed, openQuestions, PAPERS, readers, RELATIONS, shareOptions, showFact, SOURCES } from './lib/aportes.js';
 import { h, icon, isPdf, mediaUrl, plural } from './ui.js';
 import { asPatches } from './lib/permisos.js';
 import { api, iAm, identity, lighten, reportErrors, session, whoAmI } from './api.js';
@@ -104,7 +104,7 @@ const SCREENS = {
   questions() {
     const all = questions(), list = h('div.list');
     let shown = 6;
-    const draw = () => list.replaceChildren(...all.slice(0, shown).map((q) => option({ node: face(person(q.person)), label: q.text, note: kin(q.person), onclick: () => answer(q) })), ...(all.length > shown ? [h('button.text', { type: 'button', onclick: () => { shown += 8; draw(); } }, 'Ver más preguntas')] : []));
+    const draw = () => list.replaceChildren(...all.slice(0, shown).map((q) => option({ node: face(person(q.person)), label: q.text, note: noteOf(q), onclick: () => answer(q) })), ...(all.length > shown ? [h('button.text', { type: 'button', onclick: () => { shown += 8; draw(); } }, 'Ver más preguntas')] : []));
     draw();
     return h('div', h('h1', all.length ? 'Elige una que sepas' : 'No queda ninguna pregunta'), h('p.soft', all.length ? 'Si no estás seguro, también vale: lo puedes decir después.' : 'Ya nos has ayudado con todas. ¡Gracias!'), list, h('div.next', h('button.skip', { type: 'button', onclick: () => go('home') }, 'Volver al inicio')));
   },
@@ -115,19 +115,27 @@ const SCREENS = {
   thanks(added) {
     const next = questions()[0];
     return h('div', h('div.done', icon('heart'), h('h1', `¡Gracias, ${me.name.split(' ')[0]}!`), h('p', added ? 'Ya está en el árbol, con tu nombre como fuente.' : 'Ya nos ha llegado. Se revisa antes de añadirlo al árbol.')),
-      next && h('div', h('h2', 'Ya que estás, ¿sabrías esto?'), h('div.list', option({ node: face(person(next.person)), label: next.text, note: kin(next.person), onclick: () => answer(next) }))),
+      next && h('div', h('h2', 'Ya que estás, ¿sabrías esto?'), h('div.list', option({ node: face(person(next.person)), label: next.text, note: noteOf(next), onclick: () => answer(next) }))),
       h('div.next', h('button.go', { type: 'button', onclick: () => go('home') }, 'Contar otra cosa'), h('a.skip', { href: './' }, icon('tree'), 'Ver el árbol')));
   },
   step: (key) => stepScreen(key),
 };
 
+/** Lo que ya se ha contestado y espera revisión, como «p-id:mother». */
+const told = () => new Set(sent.filter((a) => a.status === 'nuevo').flatMap((a) => (a.kind === 'datos' ? Object.keys(a.facts ?? {}).map((k) => `${a.person}:${k}`) : a.kind === 'familiar' ? [a.person, ...(a.people ?? [])].map((id) => `${id}:${a.relation}`) : [])));
 /** Preguntas abiertas, quitando las que ya se han contestado y las que se han saltado en esta visita. */
-function questions() {
-  const known = new Set(sent.filter((a) => a.status === 'nuevo').flatMap((a) => [...(a.kind === 'datos' ? Object.keys(a.facts ?? {}).map((k) => `${a.person}:${k}`) : []), a.kind === 'familiar' && `${a.person}:${a.relation}`]));
-  return openQuestions(ix, rootId(), rootId() === me?.id).filter((q) => !known.has(q.key) && !skipped.has(q.key));
+const questions = () => openQuestions(ix, rootId(), rootId() === me?.id, told()).filter((q) => !skipped.has(q.key));
+/** De quién es hijo cada cual, para saber de qué familia se pregunta. */
+function noteOf(q) {
+  if (!q.of) return kin(q.person);
+  const kids = q.kids.map(person), all = (sex) => kids.every((k) => k.sex === sex), many = kids.length > 1, of = person(q.of);
+  if (of.id === me?.id) return many ? (all('F') ? 'Tus hijas' : 'Tus hijos') : all('F') ? 'Tu hija' : 'Tu hijo';
+  const known = nameOf(of), rel = kin(of.id);
+  if (q.person === me?.id) return `En el árbol ya está tu ${q.ask === 'mother' ? 'padre' : 'madre'}, ${known}`;
+  return `${many ? (all('F') ? 'Hijas' : 'Hijos') : all('F') ? 'Hija' : all('M') ? 'Hijo' : 'Hijo o hija'} de ${known}${rel ? ` · ${rel}` : ''}`;
 }
 function answer(q) {
-  if (q.ask === 'father' || q.ask === 'mother') start('familiar', { person: q.person, relation: q.ask, question: q.key });
+  if (q.ask === 'father' || q.ask === 'mother') start('familiar', { person: q.person, relation: q.ask, question: q.key, asked: q.text, note: noteOf(q) });
   else start('datos', { person: q.person, only: q.ask, question: q.key });
 }
 function start(kind, preset = {}) {
@@ -145,22 +153,43 @@ function stepsFor(d) {
     const blank = { living: !p?.living && !dead(p) && p?.id !== me?.id, birthDate: !p?.birth?.date, birthPlace: !p?.birth?.place, deathDate: !p?.death?.date, deathPlace: !p?.death?.place, occupation: !p?.occupation };
     return [!has('person') && 'person', ...['living', 'birthDate', 'birthPlace', ...ending, 'occupation'].filter((k) => blank[k]), 'text', 'source', 'review'].filter(Boolean);
   }
-  if (d.kind === 'familiar') return [!has('person') && 'person', !has('relation') && 'relation', 'name', shares(d).length > 0 && 'share', !['father', 'mother'].includes(d.relation) && 'sex', 'living', 'birthDate', 'birthPlace', ...ending, 'occupation', 'text', 'source', 'review'].filter(Boolean);
+  if (d.kind === 'familiar') {
+    const first = [!has('person') && 'person', !has('relation') && 'relation', couples(d).length > 0 && 'match'], many = brood(d).length > 1 ? ['whole', d.whole === 'algunos' && 'kids'] : [];
+    if (d.found) return [...first, ...many, 'source', 'review'].filter(Boolean);
+    return [...first, 'name', ...many, shares(d).length > 0 && 'share', !['father', 'mother'].includes(d.relation) && 'sex', 'living', 'birthDate', 'birthPlace', ...ending, 'occupation', 'text', 'source', 'review'].filter(Boolean);
+  }
   if (d.kind === 'foto') return ['files', 'people', 'paper', 'date', 'place', 'text', 'review'];
   if (d.kind === 'historia') return ['people', 'text', 'date', 'place', 'files', 'source', 'review'];
   return [!has('person') && 'person', 'text', 'review'].filter(Boolean);
 }
 const shares = (d) => (d.person && d.relation ? shareOptions(ix, person(d.person), d.relation) : []);
+/** Del padre o la madre que se añade: el otro, si ya se conoce. */
+const otherOf = (d) => { const slot = ['father', 'mother'].indexOf(d.relation); return slot < 0 ? null : person(parentLinks(ix, person(d.person))[1 - slot]?.id) ?? null; };
+/** Hermanos a los que les falta lo mismo, incluida la persona por la que se pregunta: una sola respuesta puede valer para todos. */
+function brood(d) {
+  const other = otherOf(d), half = other && halfKnown(ix, other.id, told()), kids = half?.ask === d.relation ? half.kids.map((c) => c.id) : [];
+  return kids.includes(d.person) ? kids : [];
+}
+/** Parejas del otro padre o madre que ya están en el árbol: quizá no haga falta escribir a nadie. */
+function couples(d) {
+  const other = otherOf(d), wrong = d.relation === 'father' ? 'F' : 'M';
+  return other ? closeFamily(ix, other.id).partners.map((x) => x.person).filter((p) => p.sex !== wrong) : [];
+}
 /** De quién se habla, para redactar las preguntas. */
 function subject() {
+  if (draft.found) return { name: shortName(person(draft.found)), alive: !!person(draft.found)?.living };
   if (draft.kind === 'familiar') return { name: easyName(draft.facts.given?.split(' ')[0]) || 'esta persona', alive: draft.facts.living === 'si' };
   const p = person(draft.person);
   return { name: draft.only ? nameOf(p) : shortName(p), alive: !!p?.living || draft.facts.living === 'si', me: !!p && p.id === me?.id };
 }
 
+/** Una pregunta corta se puede dejar sin contestar: no se guarda nada y se vuelve a la lista. */
+const dodge = () => draft.question && { skip: 'No lo sé', dodge: true };
+const groupWords = (ids) => { const f = ids.every((id) => person(id).sex === 'F'); return ids.length === 2 ? { all: f ? 'las dos' : 'los dos', some: f ? 'una' : 'uno' } : { all: f ? 'todas' : 'todos', some: f ? 'algunas' : 'algunos' }; };
+
 const choice = (key, options, { inFacts, after } = {}) => {
   const box = inFacts ? draft.facts : draft;
-  return { body: h('div.list', options.filter(Boolean).map((o) => option({ ...o, pressed: o.disabled ? undefined : box[key] === o.value, onclick: () => { if (key === 'relation' && box[key] !== o.value) delete draft.share; box[key] = o.value; if (after?.(o.value) !== false) advance(); } }))), noGo: true };
+  return { body: h('div.list', options.filter(Boolean).map((o) => option({ ...o, pressed: o.disabled ? undefined : box[key] === o.value, onclick: () => { if (key === 'relation' && box[key] !== o.value) for (const k of ['share', 'found', 'fresh', 'whole', 'people']) delete draft[k]; box[key] = o.value; if (after?.(o.value) !== false) advance(); } }))), noGo: true };
 };
 
 function dateStep(title, value, set, { hint } = {}) {
@@ -189,14 +218,29 @@ function placeStep(title, value, set) {
 
 const STORY_IDEAS = ['¿Cómo se conocieron?', '¿Por qué se mudaron?', '¿Se salvó alguna vez de algo grave?', '¿Qué cocinaba?', '¿Qué decía siempre?', '¿Cómo era su casa?', '¿Qué hacía para divertirse?'];
 const STEPS = {
-  person: () => ({ title: { datos: '¿De quién quieres hablar?', familiar: '¿De quién es familiar?', error: '¿En la ficha de quién está el error?' }[draft.kind], hint: draft.kind === 'familiar' && 'Elige a alguien que ya esté en el árbol. Por ejemplo, si falta tu hija, elígete a ti.', body: picker({ onpick: (id) => { if (draft.person !== id) { draft.person = id; if (draft.kind === 'datos') draft.facts = {}; delete draft.relation; delete draft.share; } advance(); } }), noGo: true }),
+  person: () => ({ title: { datos: '¿De quién quieres hablar?', familiar: '¿De quién es familiar?', error: '¿En la ficha de quién está el error?' }[draft.kind], hint: draft.kind === 'familiar' && 'Elige a alguien que ya esté en el árbol. Por ejemplo, si falta tu hija, elígete a ti.', body: picker({ onpick: (id) => { if (draft.person !== id) { draft.person = id; if (draft.kind === 'datos') draft.facts = {}; for (const k of ['relation', 'share', 'found', 'fresh', 'whole']) delete draft[k]; if (draft.kind === 'familiar') delete draft.people; } advance(); } }), noGo: true }),
+  /** ¿Es alguien que ya está en el árbol? */
+  match() {
+    const pick = (id) => { if (id) { draft.found = id; draft.facts = {}; delete draft.fresh; } else { delete draft.found; draft.fresh = true; } advance(); }, other = otherOf(draft);
+    return { title: draft.asked ?? `¿Quién es ${draft.relation === 'father' ? 'el padre' : 'la madre'} de ${nameOf(person(draft.person))}?`, hint: draft.note, noGo: true, ...dodge(),
+      body: h('div.list', couples(draft).map((p) => option({ node: face(p), label: nameOf(p), note: `Ya está en el árbol, como pareja de ${other.id === me?.id ? 'ti' : nameOf(other)}`, pressed: draft.found === p.id, onclick: () => pick(p.id) })), option({ label: 'Es otra persona', sign: 'plus', pressed: !!draft.fresh, onclick: () => pick() })) };
+  },
+  /** Hermanos no quiere decir de la misma madre: se pregunta, no se da por hecho. */
+  whole() {
+    const group = brood(draft), w = groupWords(group), is = draft.relation === 'father' ? 'el padre' : 'la madre';
+    return { title: `¿${subject().name} es ${is} de ${w.all}?`, hint: `${listed(group.map((id) => (id === me?.id ? 'tú' : easyName(person(id).given))))}.`.replace(/^t/, 'T'), ...choice('whole', [{ value: 'todos', label: `Sí, de ${w.all}` }, { value: 'algunos', label: `Solo de ${w.some}` }], { after: (v) => { draft.people = v === 'todos' ? group.filter((id) => id !== draft.person) : []; } }) };
+  },
+  kids() {
+    const group = brood(draft), chosen = new Set(draft.picked ?? []);
+    return { title: `¿De quién es ${draft.relation === 'father' ? 'padre' : 'madre'} ${subject().name}?`, hint: 'Toca a cada uno.', body: picker({ chosen, only: (p) => group.includes(p.id), onpick: (id) => { chosen.has(id) ? chosen.delete(id) : chosen.add(id); draft.picked = [...chosen]; } }), read() { const ids = group.filter((id) => chosen.has(id)); if (!ids.length) return 'Elige al menos a una persona.'; [draft.person, ...draft.people] = ids; } };
+  },
   relation() {
     const p = person(draft.person), [f, m] = parentLinks(ix, p), n = shortName(p), own = p.id === me?.id, su = own ? 'Mi' : 'Su', has = (l) => l && `Ya está en el árbol: ${nameOf(person(l.id))}`;
     return { title: own ? '¿A quién quieres añadir?' : `¿Qué es de ${nameOf(p)}?`, ...choice('relation', [{ value: 'child', label: `${su} hijo o ${su.toLowerCase()} hija` }, { value: 'partner', label: `${su} pareja` }, { value: 'father', label: `${su} padre`, note: has(f), disabled: !!f }, { value: 'mother', label: `${su} madre`, note: has(m), disabled: !!m }, { value: 'sibling', label: `${su} hermano o ${su.toLowerCase()} hermana`, disabled: !f && !m, note: !f && !m && own ? 'Antes hay que añadir a tu padre o a tu madre.' : `Antes hay que añadir al padre o a la madre de ${n}.` }]) };
   },
   name() {
     const given = plain(draft.facts.given, { id: 'nom', autocapitalize: 'words' }), surname = plain(draft.facts.surname, { id: 'ape', autocapitalize: 'words' });
-    return { title: `¿Cómo se llama${draft.relation === 'child' || draft.relation === 'sibling' || draft.relation === 'partner' ? '' : ' o se llamaba'} ${draft.person === me?.id ? 'tu' : 'su'} ${{ father: 'padre', mother: 'madre', partner: 'pareja', child: 'hijo o hija', sibling: 'hermano o hermana' }[draft.relation]}?`, body: h('div', h('label', { for: 'nom' }, 'Nombre'), given, h('label', { for: 'ape' }, 'Apellidos'), h('p.small.soft', 'Si no los sabes, déjalo vacío.'), surname), read() { if (!given.value.trim()) return 'Escribe al menos el nombre.'; draft.facts.given = given.value.trim(); draft.facts.surname = surname.value.trim(); } };
+    return { ...dodge(), hint: draft.note, title: draft.asked ?? `¿Cómo se llama${draft.relation === 'child' || draft.relation === 'sibling' || draft.relation === 'partner' ? '' : ' o se llamaba'} ${draft.person === me?.id ? 'tu' : 'su'} ${{ father: 'padre', mother: 'madre', partner: 'pareja', child: 'hijo o hija', sibling: 'hermano o hermana' }[draft.relation]}?`, body: h('div', h('label', { for: 'nom' }, 'Nombre'), given, h('label', { for: 'ape' }, 'Apellidos'), h('p.small.soft', 'Si no los sabes, déjalo vacío.'), surname), read() { if (!given.value.trim()) return 'Escribe al menos el nombre.'; draft.facts.given = given.value.trim(); draft.facts.surname = surname.value.trim(); } };
   },
   share: () => ({ title: draft.relation === 'sibling' ? `¿${subject().name} es del mismo padre y de la misma madre?` : `¿Quién es el otro padre o la madre de ${subject().name}?`, ...choice('share', shares(draft).map(([value, label]) => ({ value, label: value === 'both' ? 'Sí, de los dos' : label }))) }),
   sex: () => ({ title: `${subject().name} es…`, ...choice('sex', [{ value: 'F', label: 'Mujer' }, { value: 'M', label: 'Hombre' }], { inFacts: true }), skip: 'Prefiero no decirlo', clear: () => { delete draft.facts.sex; } }),
@@ -279,9 +323,10 @@ async function add(aporte) {
 
 /** Lo contado, en filas [pregunta, respuesta] fáciles de repasar. */
 function summary(a) {
-  const p = person(a.person), about = a.kind === 'familiar' ? ['Falta', `${(RELATIONS[a.relation] ?? 'familiar').replace(/^./, (c) => c.toUpperCase())} de ${p ? nameOf(p) : '—'}`] : a.person && ['Sobre', p ? nameOf(p) : '—'];
+  const p = person(a.person), role = (RELATIONS[a.relation] ?? 'familiar').replace(/^./, (c) => c.toUpperCase()), of = listed([p, ...(a.people ?? []).map(person)].filter(Boolean).map(nameOf)) || '—';
+  const about = a.kind === 'familiar' ? (a.found ? [role, person(a.found) ? nameOf(person(a.found)) : '—'] : ['Falta', `${role} de ${of}`]) : a.person && ['Sobre', p ? nameOf(p) : '—'];
   const share = a.share && p && shareOptions(ix, p, a.relation).find(([v]) => v === a.share)?.[1];
-  return [about, share && [a.relation === 'sibling' ? 'Hermano o hermana' : 'Su otro padre o madre', share], ...Object.keys(FACTS).filter((k) => a.facts?.[k]).map((k) => [FACTS[k], showFact(k, a.facts[k])]), (a.people?.length > 0 || a.others) && ['Personas', [...(a.people ?? []).map((id) => nameOf(person(id))), a.others].filter(Boolean).join(', ')], a.paper && ['Qué es', PAPERS[a.paper]], a.date && ['Fecha', formatDate(a.date, { long: true })], a.place && ['Lugar', a.place], a.text && ['Lo que cuentas', a.text], a.files?.length > 0 && ['Archivos', plural(a.files.length, 'archivo', 'archivos')], a.source && ['Cómo lo sabes', [SOURCES[a.source], a.teller].filter(Boolean).join(': ')]].filter(Boolean);
+  return [about, a.found && ['De', of], share && [a.relation === 'sibling' ? 'Hermano o hermana' : 'Su otro padre o madre', share], ...Object.keys(FACTS).filter((k) => a.facts?.[k]).map((k) => [FACTS[k], showFact(k, a.facts[k])]), a.kind !== 'familiar' && (a.people?.length > 0 || a.others) && ['Personas', [...(a.people ?? []).map((id) => nameOf(person(id))), a.others].filter(Boolean).join(', ')], a.paper && ['Qué es', PAPERS[a.paper]], a.date && ['Fecha', formatDate(a.date, { long: true })], a.place && ['Lugar', a.place], a.text && ['Lo que cuentas', a.text], a.files?.length > 0 && ['Archivos', plural(a.files.length, 'archivo', 'archivos')], a.source && ['Cómo lo sabes', [SOURCES[a.source], a.teller].filter(Boolean).join(': ')]].filter(Boolean);
 }
 
 function advance() {
@@ -300,7 +345,7 @@ function stepScreen(key) {
     h('div.steps', { role: 'progressbar', 'aria-label': 'Avance', 'aria-valuemin': 0, 'aria-valuemax': steps.length, 'aria-valuenow': at + 1 }, h('i', { style: { width: `${((at + 1) / steps.length) * 100}%` } })),
     p && screenKey !== 'person' && !draft.only && draft.kind !== 'familiar' && h('div.about', face(p), h('span', nameOf(p), kin(p.id) && h('span', { style: { display: 'block' } }, kin(p.id)))),
     h('h1', s.title), s.hint && h('p.soft', s.hint), s.body, error,
-    (!s.noGo || s.skip) && h('div.next', !s.noGo && h('button.go', { type: 'submit' }, 'Continuar', icon('right')), s.skip && h('button.skip', { type: 'button', onclick: () => { s.clear?.(); if (draft.only && draft.question) { skipped.add(draft.question); delete drafts[draft.kind]; keep('aportar-borradores', drafts); go('questions', null, { replace: true }); } else advance(); } }, s.skip)));
+    (!s.noGo || s.skip) && h('div.next', !s.noGo && h('button.go', { type: 'submit' }, 'Continuar', icon('right')), s.skip && h('button.skip', { type: 'button', onclick: () => { s.clear?.(); if (draft.question && (draft.only || s.dodge)) { skipped.add(draft.question); if (drafts[draft.kind] === draft) delete drafts[draft.kind]; keep('aportar-borradores', drafts); go('questions', null, { replace: true }); } else advance(); } }, s.skip)));
 }
 
 /* ---------- arranque ---------- */
@@ -316,7 +361,7 @@ try {
   // Quien ya ha dicho quién es en el árbol no tiene que repetirlo aquí.
   if (byEmail()) me = ix.people.has(session.person) ? { id: session.person, name: nameOf(person(session.person)) } : session.person === '' && me?.name ? { id: null, name: me.name } : null;
   if (me && me.id && !ix.people.has(me.id)) me = { ...me, id: null };
-  for (const [k, d] of Object.entries(drafts)) if (!Object.hasOwn(KINDS, k) || (d.person && !ix.people.has(d.person))) delete drafts[k];
+  for (const [k, d] of Object.entries(drafts)) if (!Object.hasOwn(KINDS, k) || [d.person, d.found].some((id) => id && !ix.people.has(id))) delete drafts[k];
   // Enlaces desde el árbol: #datos/p-id, #familiar/p-id/mother, #foto/p-id, #historia/p-id, #error/p-id
   const [kind, id, relation] = location.hash.slice(1).split('/');
   if (Object.hasOwn(KINDS, kind)) arriving = [kind, ix.people.has(id) ? (kind === 'foto' || kind === 'historia' ? { people: [id] } : { person: id, ...(Object.hasOwn(RELATIONS, relation ?? '') && { relation }) }) : {}];

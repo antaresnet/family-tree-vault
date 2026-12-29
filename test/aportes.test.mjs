@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { applyOps, anniversaries, buildIndex, descendantsOf, validate } from '../public/lib/model.js';
-import { cleanAporte, compareFacts, easyName, kinFor, openQuestions, opsFor, readers } from '../public/lib/aportes.js';
+import { cleanAporte, compareFacts, easyName, easyOps, halfKnown, kinFor, openQuestions, opsFor, readers } from '../public/lib/aportes.js';
 import { circleLayout, familyTrees, lifeRows, linksOf, livesOf, treeLayout } from '../public/lib/layouts.js';
 import { pointOf } from '../public/lib/gazetteer.js';
 
@@ -64,6 +64,46 @@ test('preguntas: lo cercano primero, sin repetir persona ni preguntar lo sabido'
   assert.equal(new Set(all.slice(0, 3).map((q) => q.person)).size, 3);
   // Si quien lee está en el árbol, lo primero es lo que sabe seguro: lo suyo.
   assert.equal(openQuestions(ix, 'yo', true)[0].person, 'yo'); assert.match(openQuestions(ix, 'yo', true)[0].text, /naciste/);
+});
+
+/** Raúl tiene tres hijos y solo se le conoce a él; Eva, su pareja, ya está en el árbol. Olmo tiene una hija y no se sabe su sexo. */
+const cousins = () => {
+  const kid = (id, given, sex, parents, more) => ({ id, given, sex, living: true, parents, ...more }), d = data();
+  return { ...d, unions: [...d.unions, { id: 'u-2', partners: ['tio', 'eva'] }], people: [...d.people, kid('eva', 'EVA', 'F', []), kid('p1', 'ANA MARÍA', 'F', [link('tio', 'father')], { surname: 'PÉREZ' }), kid('p2', 'Bruno', 'M', [link('tio', 'father')]), kid('p3', 'Sol', 'F', [link('tio', 'father')]), { id: 'olmo', given: 'Olmo', sex: 'U', parents: [] }, kid('p4', 'Iris', 'F', [{ id: 'olmo' }])] };
+};
+
+test('preguntas: por la madre de varios hermanos se pregunta una sola vez', () => {
+  const ix = buildIndex(cousins()), of = (all) => all.filter((q) => q.of === 'tio');
+  const [q, ...more] = of(openQuestions(ix, 'yo', true));
+  assert.equal(more.length, 0); assert.equal(q.text, '¿Cómo se llama la madre de Ana, Bruno y Sol?'); assert.deepEqual([q.person, q.ask, q.kids], ['p1', 'mother', ['p1', 'p2', 'p3']]);
+  // Quien ya se ha contestado no vuelve a salir, y con uno solo se dice su nombre entero.
+  assert.equal(of(openQuestions(ix, 'yo', true, new Set(['p2:mother', 'p3:mother'])))[0].text, '¿Cómo se llama la madre de Ana María Pérez?');
+  assert.deepEqual(of(openQuestions(ix, 'yo', true, new Set(['p1:mother', 'p2:mother', 'p3:mother']))), []);
+  // A uno de los hermanos se le pregunta por la suya; a su padre, también.
+  const mine = of(openQuestions(ix, 'p2', true))[0]; assert.equal(mine.text, '¿Cómo se llama tu madre?'); assert.deepEqual(mine.kids, ['p2', 'p1', 'p3']);
+  assert.ok(of(openQuestions(ix, 'tio', true)).length); assert.equal(of(openQuestions(ix, 'tio', false)).length, 0);
+  // Si no se sabe cuál de los dos falta, no se pregunta al azar.
+  assert.equal(halfKnown(ix, 'olmo'), null); assert.equal(halfKnown(ix, 'pa'), null);
+  const many = cousins(); many.people.push(...['Noa', 'Teo'].map((given) => ({ id: given, given, sex: 'M', parents: [link('tio', 'father')] })));
+  assert.equal(of(openQuestions(buildIndex(many), 'yo', true))[0].text, '¿Cómo se llama la madre de Ana, Bruno y 3 más?');
+});
+
+test('aportes: una madre puede serlo de varios hermanos, nueva o ya en el árbol', () => {
+  const d = cousins(), ix = buildIndex(d), say = (raw) => sent({ kind: 'familiar', person: 'p1', relation: 'mother', source: 'vivido', ...raw });
+  const after = (a) => { const ops = easyOps(d, ix, a); assert.ok(ops, 'entra sin revisión'); return buildIndex(applyOps(d, ops).data); }, mum = (x, id) => x.people.get(id).parents.find((l) => l.role === 'mother')?.id;
+  const fresh = after(say({ people: ['p2', 'p1', 'no-existe'], facts: { given: 'Rosa', surname: 'Gil' } }));
+  assert.deepEqual(['p1', 'p2', 'p3'].map((id) => mum(fresh, id)), ['p-0001', 'p-0001', undefined], 'solo de quienes se ha dicho'); assert.equal(fresh.people.size, ix.people.size + 1);
+  assert.deepEqual([...fresh.unions.values()].filter((u) => u.partners.includes('p-0001')).map((u) => u.partners), [['tio', 'p-0001']], 'una sola pareja');
+  assert.match(fresh.documents.get('d-0001').summary, /Es la madre de Ana María Pérez y Bruno\./); assert.deepEqual(fresh.documents.get('d-0001').people, ['p-0001', 'p1', 'p2']);
+  // Elegir a quien ya está solo la enlaza: ni la repite, ni repite la pareja, ni cambia sus datos.
+  const a = say({ found: 'eva', people: ['p2', 'p3'], facts: { given: 'Otra' } }); assert.equal(a.facts, undefined);
+  const known = after(a); assert.deepEqual(['p1', 'p2', 'p3'].map((id) => mum(known, id)), ['eva', 'eva', 'eva']); assert.equal(known.people.size, ix.people.size); assert.equal(known.unions.size, ix.unions.size); assert.deepEqual(known.people.get('eva'), ix.people.get('eva'));
+  // Una «Eva» nueva cuando el padre ya tiene una pareja Eva parece la misma: que lo mire alguien.
+  assert.equal(easyOps(d, ix, say({ facts: { given: 'Eva', surname: 'Ruiz' } })), null);
+  // Si a alguno ya le han puesto madre, espera revisión, y al aceptarlo no se le cambia.
+  const later = { ...d, people: d.people.map((p) => (p.id === 'p2' ? { ...p, parents: [...p.parents, link('ma', 'mother')] } : p)) }, lx = buildIndex(later), b = say({ people: ['p2', 'p3'], facts: { given: 'Rosa' } });
+  assert.equal(easyOps(later, lx, b), null); const out = buildIndex(applyOps(later, opsFor(lx, b)).data); assert.deepEqual(['p1', 'p2', 'p3'].map((id) => mum(out, id)), ['p-0001', 'ma', 'p-0001']);
+  assert.throws(() => opsFor(ix, say({ found: 'nadie' })), /ya no está/); assert.throws(() => sent({ kind: 'familiar', person: 'p1', relation: 'child', found: 'eva' }), /Falta el nombre/);
 });
 
 test('nombres y parentescos fáciles de leer', () => {

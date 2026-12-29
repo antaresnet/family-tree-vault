@@ -25,6 +25,8 @@ Los permisos son **Edita**, **Propone** (lo que cuenta espera en «Aportes»), *
 
 El registro no se puede modificar ni borrar: la propia base de datos lo rechaza. Lo que alguien cuenta en el formulario sencillo entra solo si completa algo que faltaba. Si contradice lo que hay, parece repetir a un pariente o avisa de un error, espera en «Aportes».
 
+El formulario pregunta solo por lo que falta, empezando por lo más cercano a quien lo abre. Cuando a varios hermanos les falta la madre o el padre, lo pregunta **una sola vez** para todos: ofrece a las parejas que ya están en el árbol, por si es una de ellas, y pide decir de quiénes lo es, porque los hermanos pueden ser de madres distintas. Si a alguno ya le habían puesto la suya, la respuesta espera en «Aportes» y al aceptarla no se le cambia.
+
 ## Invitar
 
 Se entra **por invitación**. Hay dos barreras: Cloudflare solo manda el código a los correos de su lista, y el programa comprueba además que ese correo esté invitado.

@@ -5,7 +5,7 @@ Aplicación sin dependencias (Node + módulos ES), en el equipo de cada familia 
 - `server.mjs` API y archivos (solo 127.0.0.1) · `scripts/store.mjs` lectura y escritura con copias
 - `public/lib/` lógica pura con pruebas: `dates.js`, `model.js` (parentescos, abanico, validación), `gedcom.js`
 - `public/views/` una vista por archivo · `public/forms.js` formularios · `public/ui.js` piezas comunes
-- `public/aportar.*` formulario de la familia (letra grande, una pregunta por pantalla) · `public/lib/aportes.js` qué es un aporte, cómo entra en el árbol y cuál puede entrar sin revisión (`easyOps`) · `public/views/inbox.js` revisión
+- `public/aportar.*` formulario de la familia (letra grande, una pregunta por pantalla) · `public/lib/aportes.js` qué es un aporte, cómo entra en el árbol y cuál puede entrar sin revisión (`easyOps`) y qué se pregunta (`openQuestions`: por el padre o la madre de varios hermanos, una sola vez) · `public/views/inbox.js` revisión
 - `public/lib/vinculos.js` cómo se enlaza a un pariente nuevo o que ya estaba (`relate`): nunca repite ni pisa un vínculo
 - `public/lib/permisos.js` qué puede cambiar la familia · `worker/libro.js` guarda y anota en una sola transacción, y deshace · `public/views/registro.js` panel «Administrar»: resumen, cambios, errores y accesos
 - `public/views/invitar.js` pestaña «Personas» del panel: invitaciones, permisos y última visita (solo quien administra) · `worker/puerta.js` abre y cierra la regla «Familia» de Cloudflare Access con el secreto `DOOR_TOKEN`
